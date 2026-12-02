@@ -1,0 +1,21 @@
+[
+    {
+        "guid":  "b2e65112-c37d-4629-b41e-b0aa23693933",
+        "name":  "Fancy Lyrics",
+        "description":  "Apple Music style, word-by-word animated lyrics for the Jellyfin web client.",
+        "overview":  "Replaces the lyrics screen with big, spring-animated lyrics: word-by-word highlighting (real or estimated), a moving album-art background, interlude dots, duets and backing vocals, romanization, a per-song timing offset, fullscreen mode, and missing lyrics from LRCLIB, including a scheduled task that downloads the best lyrics for the whole library.",
+        "owner":  "Theonebox",
+        "category":  "General",
+        "imageUrl":  "https://raw.githubusercontent.com/Theonebox/Jellyfin-Fancy-Lyrics/main/images/banner.png",
+        "versions":  [
+                         {
+                             "version":  "1.0.0.0",
+                             "changelog":  "First release: Apple Music style lyrics view with word-by-word highlighting (real and estimated), spring scrolling, moving album-art background, interlude dots, duets and backing vocals, romanization (Japanese, Korean, Chinese, Cyrillic and more), per-song lyrics timing offset, fullscreen mode, LRCLIB lyrics on demand and as a lyric downloader, and a scheduled task that downloads the best lyrics for the whole library.",
+                             "targetAbi":  "12.4.0.0",
+                             "sourceUrl":  "https://github.com/Theonebox/Jellyfin-Fancy-Lyrics/releases/download/v1.0/FancyLyrics_1.0.0.0.zip",
+                             "checksum":  "7b388fcb6ee8d2a7f4734edaf7c0b0e2",
+                             "timestamp":  "2026-12-02T19:58:34Z"
+                         }
+                     ]
+    }
+]

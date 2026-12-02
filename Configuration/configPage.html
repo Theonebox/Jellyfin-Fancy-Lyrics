@@ -1,0 +1,246 @@
+<div id="fancyLyricsConfigPage" data-role="page" class="page type-interior pluginConfigurationPage fancyLyricsConfigPage" data-require="emby-button,emby-checkbox,emby-input" data-controller="__plugin/FancyLyricsConfigurationjs">
+    <style>
+        /* Everything is scoped to this page, and the preview uses its own "flp-" classes and
+           keyframes: Jellyfin keeps visited pages in the document, and the lyrics view's
+           stylesheet is global, so shared names would restyle each other. */
+        @property --flp-lit { syntax: "<color>"; inherits: true; initial-value: rgba(255,255,255,.35); }
+
+        #fancyLyricsConfigPage { --flp-out: cubic-bezier(.16, 1, .3, 1); --flp-spring: cubic-bezier(.34, 1.4, .64, 1); --flp-line: rgba(127,127,127,.2); --flp-card: rgba(127,127,127,.07); --flp-accent: #00a4dc; }
+        #fancyLyricsConfigPage .flp-wrap { max-width: 52em; padding-bottom: 2em; }
+
+        /* Header */
+        #fancyLyricsConfigPage .flp-head { display: flex; align-items: baseline; gap: .7em; flex-wrap: wrap; margin-bottom: .2em; }
+        #fancyLyricsConfigPage .flp-head h2 { margin: 0; }
+        #fancyLyricsConfigPage .flp-version { font-size: .8em; padding: .15em .6em; border-radius: 1em; background: rgba(0,164,220,.15); color: #4fc3f7; font-weight: 600; }
+        #fancyLyricsConfigPage .flp-sub { opacity: .75; margin: 0 0 1.2em; line-height: 1.5; }
+
+        /* Cards */
+        #fancyLyricsConfigPage .flp-card { background: var(--flp-card); border: 1px solid var(--flp-line); border-radius: .9em; padding: 1.1em 1.3em .5em; margin-bottom: 1.1em; }
+        #fancyLyricsConfigPage .flp-card > h3 { margin: 0 0 .2em; font-size: 1.15em; display: flex; align-items: center; gap: .5em; }
+        #fancyLyricsConfigPage .flp-card > h3 .material-icons { font-size: 1.25em; opacity: .7; }
+        #fancyLyricsConfigPage .flp-card > p.flp-intro { margin: 0 0 .9em; opacity: .7; font-size: .92em; line-height: 1.5; }
+        #fancyLyricsConfigPage .checkboxContainer { margin-bottom: .9em; }
+        #fancyLyricsConfigPage .flp-sub-option { margin-left: 2.2em; }
+        #fancyLyricsConfigPage .flp-disabled { opacity: .45; pointer-events: none; transition: opacity .25s ease; }
+        #fancyLyricsConfigPage code, #fancyLyricsConfigPage kbd { background: rgba(127,127,127,.18); padding: .05em .35em; border-radius: .3em; font-size: .9em; font-family: inherit; }
+        #fancyLyricsConfigPage .flp-row { display: flex; gap: 1em; align-items: center; justify-content: space-between; flex-wrap: wrap; border-top: 1px solid var(--flp-line); padding: .9em 0; }
+        #fancyLyricsConfigPage .flp-row-text { display: flex; flex-direction: column; gap: .2em; flex: 1 1 20em; }
+        #fancyLyricsConfigPage .flp-row-text .fieldDescription { margin: 0; }
+        #fancyLyricsConfigPage .flp-buttons { display: flex; gap: .5em; flex-wrap: wrap; }
+        #fancyLyricsConfigPage .flp-buttons button[hidden] { display: none; }
+        #fancyLyricsConfigPage .flp-status { transition: color .3s ease; }
+        #fancyLyricsConfigPage .flp-status.flp-ok { color: #66bb6a; opacity: 1; }
+        #fancyLyricsConfigPage .flp-status.flp-error { color: #ef5350; opacity: 1; }
+        #fancyLyricsConfigPage .flp-status.flp-busy::before { content: ""; display: inline-block; width: .85em; height: .85em; margin-right: .5em; vertical-align: -.1em; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: flp-spin .8s linear infinite; }
+        @keyframes flp-spin { to { transform: rotate(360deg); } }
+        #fancyLyricsConfigPage .flp-number { max-width: 7em; }
+        #fancyLyricsConfigPage .flp-warning { color: #ffb74d; }
+
+        /* Task panel */
+        #fancyLyricsConfigPage .flp-progress { height: .35em; border-radius: 1em; background: rgba(127,127,127,.25); overflow: hidden; margin-top: .4em; }
+        #fancyLyricsConfigPage .flp-progress[hidden] { display: none; }
+        #fancyLyricsConfigPage .flp-progress > div { height: 100%; width: 0; background: var(--flp-accent); transition: width .6s var(--flp-out); }
+        #fancyLyricsConfigPage .flp-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5em, 1fr)); gap: .5em; margin: .7em 0 .2em; }
+        #fancyLyricsConfigPage .flp-stats[hidden] { display: none; }
+        #fancyLyricsConfigPage .flp-stat { background: rgba(127,127,127,.08); border-radius: .6em; padding: .45em .7em; }
+        #fancyLyricsConfigPage .flp-stat b { display: block; font-size: 1.25em; font-variant-numeric: tabular-nums; }
+        #fancyLyricsConfigPage .flp-stat span { font-size: .78em; opacity: .7; }
+
+        /* Shortcuts */
+        #fancyLyricsConfigPage .flp-keys { display: grid; grid-template-columns: auto 1fr; gap: .45em 1em; margin: 0 0 .9em; font-size: .92em; }
+        #fancyLyricsConfigPage .flp-keys dt { white-space: nowrap; }
+        #fancyLyricsConfigPage .flp-keys dd { margin: 0; opacity: .8; }
+        #fancyLyricsConfigPage .flp-foot { opacity: .65; font-size: .88em; line-height: 1.6; }
+
+        /* Save button at the end, like Jellyfin's own settings pages. */
+        #fancyLyricsConfigPage .flp-savebar { padding: .4em 0 1em; }
+        #fancyLyricsConfigPage .flp-savebar .button-submit { margin: 0; }
+        #fancyLyricsConfigPage a { color: #4fc3f7; }
+
+        /* Cards rise in as they scroll into view. */
+        #fancyLyricsConfigPage .flp-reveal { opacity: 0; transform: translateY(14px); transition: opacity .7s var(--flp-out), transform .8s var(--flp-out); }
+        #fancyLyricsConfigPage .flp-reveal.flp-in { opacity: 1; transform: none; }
+
+        /* Live preview */
+        #fancyLyricsConfigPage .flp-stage { position: relative; height: 16em; border-radius: .9em; overflow: hidden; background: #111; isolation: isolate; margin-bottom: 1.1em; box-shadow: 0 1em 2.4em rgba(0,0,0,.25); }
+        #fancyLyricsConfigPage .flp-bg { position: absolute; inset: -30%; z-index: -1; filter: blur(60px) saturate(1.5); opacity: .9; }
+        #fancyLyricsConfigPage .flp-blob { position: absolute; border-radius: 50%; animation: flp-drift 18s cubic-bezier(.45,0,.55,1) infinite alternate; }
+        #fancyLyricsConfigPage .flp-blob.a { width: 55%; height: 55%; left: 5%; top: 10%; background: #d6336c; }
+        #fancyLyricsConfigPage .flp-blob.b { width: 50%; height: 60%; right: 0; top: 30%; background: #5f3dc4; animation-duration: 23s; animation-direction: alternate-reverse; }
+        #fancyLyricsConfigPage .flp-blob.c { width: 45%; height: 45%; left: 30%; bottom: 0; background: #f08c00; animation-duration: 29s; }
+        @keyframes flp-drift { from { transform: translate(0,0) rotate(0) scale(1); } to { transform: translate(12%, -10%) rotate(40deg) scale(1.15); } }
+        #fancyLyricsConfigPage .flp-shade { position: absolute; inset: 0; z-index: -1; background: rgba(0,0,0,.25); }
+        #fancyLyricsConfigPage .flp-lines { position: absolute; left: 0; right: 0; top: 0; padding: 0 1.6em; transition: transform .9s var(--flp-out); will-change: transform; }
+        #fancyLyricsConfigPage .flp-line { font-size: 1.55em; font-weight: 800; line-height: 1.25; color: rgba(255,255,255,.32); padding: .26em 0; transform-origin: left center; transition: transform .8s var(--flp-spring), filter .7s var(--flp-out), opacity .7s var(--flp-out), color .6s var(--flp-out), --flp-lit .9s var(--flp-out); cursor: pointer; letter-spacing: -.01em; --flp-lit: rgba(255,255,255,.35); }
+        #fancyLyricsConfigPage .flp-line.flp-duet { text-align: right; transform-origin: right center; }
+        #fancyLyricsConfigPage .flp-line.flp-bg { font-size: 1.05em; font-weight: 600; }
+        #fancyLyricsConfigPage .flp-line[data-distance="1"] { filter: blur(.6px); }
+        #fancyLyricsConfigPage .flp-line[data-distance="2"] { filter: blur(1.4px); opacity: .8; }
+        #fancyLyricsConfigPage .flp-line[data-distance="3"] { filter: blur(2.2px); opacity: .6; }
+        #fancyLyricsConfigPage .flp-line.flp-active { transform: scale(1.04); filter: none; opacity: 1; --flp-lit: #fff; transition: transform .8s var(--flp-spring), filter .7s var(--flp-out), opacity .7s var(--flp-out), color .6s var(--flp-out), --flp-lit .25s ease; }
+        #fancyLyricsConfigPage .flp-word, #fancyLyricsConfigPage .flp-letter { display: inline-block; white-space: pre; color: transparent; background-image: linear-gradient(90deg, var(--flp-lit) var(--flp-fill, -15%), rgba(255,255,255,.32) calc(var(--flp-fill, -15%) + 15%)); -webkit-background-clip: text; background-clip: text; }
+        #fancyLyricsConfigPage .flp-word { transition: transform .6s var(--flp-out); }
+        #fancyLyricsConfigPage .flp-word.flp-letters { background-image: none; }
+        #fancyLyricsConfigPage .flp-letter { transform-origin: 50% 80%; transition: transform .22s var(--flp-out), filter .22s ease; }
+        #fancyLyricsConfigPage .flp-dots { display: flex; gap: .45em; padding: .5em 0 .5em .1em; height: 2.2em; align-items: center; transform-origin: left center; transform: scale(.6); opacity: 0; transition: transform .6s var(--flp-spring), opacity .45s var(--flp-out), filter .45s ease; }
+        #fancyLyricsConfigPage .flp-dots span { width: .5em; height: .5em; border-radius: 50%; background: #fff; opacity: .3; }
+        #fancyLyricsConfigPage .flp-dots.flp-active { transform: scale(1); opacity: 1; animation: flp-breathe 2.6s cubic-bezier(.45,0,.55,1) infinite; }
+        #fancyLyricsConfigPage .flp-dots.flp-active span { animation: flp-dot-in .6s var(--flp-spring) backwards; }
+        #fancyLyricsConfigPage .flp-dots.flp-active span:nth-child(2) { animation-delay: .08s; }
+        #fancyLyricsConfigPage .flp-dots.flp-active span:nth-child(3) { animation-delay: .16s; }
+        #fancyLyricsConfigPage .flp-dots.flp-active.flp-exit { animation: none; transform: scale(1.4); opacity: 0; filter: blur(2px); }
+        @keyframes flp-dot-in { from { transform: scale(0); } }
+        @keyframes flp-breathe { 50% { transform: scale(1.15); } }
+        #fancyLyricsConfigPage .flp-stage-fade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#000 0, transparent 22%, transparent 78%, #000 100%); opacity: .35; }
+
+        @media (prefers-reduced-motion: reduce) {
+            #fancyLyricsConfigPage *, #fancyLyricsConfigPage *::before, #fancyLyricsConfigPage *::after { animation: none !important; transition: none !important; }
+            #fancyLyricsConfigPage .flp-reveal { opacity: 1; transform: none; }
+        }
+    </style>
+
+    <div data-role="content">
+        <div class="content-primary flp-wrap">
+            <div class="flp-head">
+                <h2 class="sectionTitle">Fancy Lyrics</h2>
+                <span class="flp-version" id="flVersion">v1.0</span>
+            </div>
+            <p class="flp-sub">
+                Apple Music style lyrics for the Jellyfin web client: word-by-word highlighting, spring scrolling,
+                a living album-art background. Open it with the lyrics button in the now-playing bar.
+                Settings apply the next time a user's web client loads.
+            </p>
+
+            <div class="flp-stage" id="flStage" aria-label="Animated preview of the Fancy Lyrics view">
+                <div class="flp-bg"><div class="flp-blob a"></div><div class="flp-blob b"></div><div class="flp-blob c"></div></div>
+                <div class="flp-shade"></div>
+                <div class="flp-lines" id="flLines"></div>
+                <div class="flp-stage-fade"></div>
+            </div>
+
+            <form id="fancyLyricsConfigForm">
+                <!-- Lyrics view -->
+                <section class="flp-card flp-reveal">
+                    <h3><span class="material-icons" aria-hidden="true">lyrics</span>Lyrics view</h3>
+                    <p class="flp-intro">How the lyrics screen looks and behaves for everyone.</p>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label><input is="emby-checkbox" type="checkbox" id="flEnable" /><span>Use Fancy Lyrics instead of the built-in lyrics view</span></label>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label><input is="emby-checkbox" type="checkbox" id="flBackground" /><span>Moving album-art background</span></label>
+                        <div class="fieldDescription checkboxFieldDescription">Off: the cover art, blurred and still.</div>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label><input is="emby-checkbox" type="checkbox" id="flWordSync" /><span>Word-by-word highlighting</span></label>
+                        <div class="fieldDescription checkboxFieldDescription">Uses word timing from enhanced LRC files when a song has it. Off: a line at a time.</div>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription flp-sub-option" id="flEstimateRow">
+                        <label><input is="emby-checkbox" type="checkbox" id="flEstimate" /><span>Estimate word timing for line-timed lyrics</span></label>
+                        <div class="fieldDescription checkboxFieldDescription">Spreads each line's words over the time it's likely sung, so most songs fill word by word too (with a softer edge).</div>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label><input is="emby-checkbox" type="checkbox" id="flDots" /><span>Interlude dots during instrumental breaks</span></label>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label><input is="emby-checkbox" type="checkbox" id="flVocals" /><span>Duet layout and backing vocals</span></label>
+                        <div class="fieldDescription checkboxFieldDescription">Voice markers (<code>v1:</code>, <code>v2:</code>, <code>F:</code>/<code>M:</code>/<code>D:</code>) put the second singer on the right; parts in parentheses show as smaller backing vocals.</div>
+                    </div>
+                </section>
+
+                <!-- Timing -->
+                <section class="flp-card flp-reveal">
+                    <h3><span class="material-icons" aria-hidden="true">av_timer</span>Lyrics timing</h3>
+                    <p class="flp-intro">The timing button in the lyrics view moves a song's lyrics earlier or later. The offset is saved for the song and applies to everyone; the lyric file itself isn't changed.</p>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label><input is="emby-checkbox" type="checkbox" id="flOffsets" /><span>Let all users save lyrics timing</span></label>
+                        <div class="fieldDescription checkboxFieldDescription">Off: only administrators can save an offset.</div>
+                    </div>
+                </section>
+
+                <!-- Romanization -->
+                <section class="flp-card flp-reveal">
+                    <h3><span class="material-icons" aria-hidden="true">translate</span>Romanization</h3>
+                    <p class="flp-intro">A Latin-letter row under non-Latin lyrics (Japanese, Korean, Chinese pinyin, Cyrillic, Greek and more), filling in time with the original. Each user switches it with the <b>あ/A</b> button or <kbd>R</kbd>.</p>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label><input is="emby-checkbox" type="checkbox" id="flRomanize" /><span>Offer romanization</span></label>
+                    </div>
+                    <div class="flp-row">
+                        <div class="flp-row-text">
+                            <strong>Japanese dictionary</strong>
+                            <span id="flDictStatus" class="fieldDescription flp-status">Checking…</span>
+                            <span class="fieldDescription">Needed to read kanji (IPADIC for NMeCab: 13.5 MB download from nuget.org, 50 MB on disk). Without it only kana is romanized.</span>
+                        </div>
+                        <div class="flp-buttons">
+                            <button is="emby-button" type="button" id="flDictInstall" class="raised emby-button"><span>Download</span></button>
+                            <button is="emby-button" type="button" id="flDictRemove" class="raised emby-button" hidden><span>Remove</span></button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- LRCLIB -->
+                <section class="flp-card flp-reveal">
+                    <h3><span class="material-icons" aria-hidden="true">cloud_download</span>Lyrics from LRCLIB</h3>
+                    <p class="flp-intro"><a href="https://lrclib.net" target="_blank" rel="noopener">LRCLIB</a> is a free, open lyrics database, often word-timed. Lookups send a song's title, artist, album and length to lrclib.net.</p>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label><input is="emby-checkbox" type="checkbox" id="flLrcLib" /><span>Look up missing lyrics when a song is played</span></label>
+                        <div class="fieldDescription checkboxFieldDescription">When the lyrics view opens on a song without lyrics.</div>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription flp-sub-option" id="flLrcLibSaveRow">
+                        <label><input is="emby-checkbox" type="checkbox" id="flLrcLibSave" /><span>Keep the lyrics that were found</span></label>
+                        <div class="fieldDescription checkboxFieldDescription">Saved like any downloaded lyrics: in Jellyfin's metadata folder, or next to the music if the library saves lyrics with media.</div>
+                    </div>
+                    <p class="fieldDescription">LRCLIB is also a regular lyric downloader in Jellyfin, named "LRCLIB (Fancy Lyrics)": enable it in a music library's settings for the "Search lyrics" dialog and Jellyfin's own lyric task.</p>
+                </section>
+
+                <!-- Download best lyrics task -->
+                <section class="flp-card flp-reveal">
+                    <h3><span class="material-icons" aria-hidden="true">library_music</span>Download best lyrics</h3>
+                    <p class="flp-intro">A scheduled task that goes through every song and gets the best lyrics LRCLIB has: word-timed, then line-timed, then plain. It runs weekly (Sunday, 3 am); change that in Dashboard → Scheduled Tasks.</p>
+
+                    <div class="flp-row" style="border-top: 0; padding-top: 0;">
+                        <div class="flp-row-text">
+                            <strong id="flTaskState">Checking…</strong>
+                            <span id="flTaskLast" class="fieldDescription"></span>
+                            <div class="flp-progress" id="flTaskProgress" hidden><div></div></div>
+                        </div>
+                        <div class="flp-buttons">
+                            <button is="emby-button" type="button" id="flTaskRun" class="raised button-submit emby-button"><span>Run now</span></button>
+                            <button is="emby-button" type="button" id="flTaskCancel" class="raised emby-button" hidden><span>Stop</span></button>
+                        </div>
+                    </div>
+                    <div class="flp-stats" id="flTaskStats" hidden></div>
+
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label><input is="emby-checkbox" type="checkbox" id="flTaskUpgrade" /><span>Upgrade worse lyrics</span></label>
+                        <div class="fieldDescription checkboxFieldDescription">Replace plain lyrics with timed ones, and line-timed with word-timed, when LRCLIB has better. Off: only songs without lyrics.</div>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription flp-sub-option" id="flTaskReplaceRow">
+                        <label><input is="emby-checkbox" type="checkbox" id="flTaskReplace" /><span>Also replace lyric files in music folders</span></label>
+                        <div class="fieldDescription checkboxFieldDescription"><span class="flp-warning">Changes files next to your music.</span> Jellyfin always prefers a lyric file next to the music, so those can only be upgraded by replacing them. The old file is kept as <code>.bak</code>. Off: those songs are left alone.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="flTaskRecheck" min="1" max="365" class="flp-number" label="Ask LRCLIB again about a song after (days)" />
+                        <div class="fieldDescription">Songs LRCLIB had nothing better for are skipped until then. <a href="#" id="flTaskForget">Forget checked songs</a> to ask about every song on the next run.</div>
+                    </div>
+                </section>
+
+                <!-- Shortcuts & help -->
+                <section class="flp-card flp-reveal">
+                    <h3><span class="material-icons" aria-hidden="true">keyboard</span>Shortcuts in the lyrics view</h3>
+                    <dl class="flp-keys">
+                        <dt><kbd>F</kbd></dt><dd>Fullscreen, with its own playback controls</dd>
+                        <dt><kbd>R</kbd></dt><dd>Romanization on/off</dd>
+                        <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Lyrics 0.1 s earlier / later (saved for the song)</dd>
+                        <dt><kbd>Esc</kbd></dt><dd>Close the timing panel, then the lyrics view</dd>
+                        <dt>Click a line</dt><dd>Jump to it. Scrolling by hand pauses auto-follow for a moment.</dd>
+                    </dl>
+                    <p class="flp-foot">Documentation, troubleshooting and updates: <a href="https://github.com/Theonebox/Jellyfin-Fancy-Lyrics" target="_blank" rel="noopener">github.com/Theonebox/Jellyfin-Fancy-Lyrics</a>.</p>
+                </section>
+
+                <div class="flp-savebar">
+                    <button is="emby-button" type="submit" class="raised button-submit block emby-button"><span>Save</span></button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
